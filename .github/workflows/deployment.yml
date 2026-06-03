@@ -1,0 +1,43 @@
+name: Deploy to Kubernetes
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - 'v*.*.*'
+
+jobs:
+  deploy:
+    name: Deploy
+    runs-on: ubuntu-latest
+    environment: production
+
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v3
+
+    - name: Configure AWS credentials
+      uses: aws-actions/configure-aws-credentials@v1
+      with:
+        aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+        aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+        aws-region: us-east-1
+
+    - name: Update kube config
+      run: aws eks update-kubeconfig --name attendance-cluster --region us-east-1
+
+    - name: Deploy to Kubernetes
+      run: |
+        kubectl apply -f devops/kubernetes/01-namespaces.yaml
+        kubectl apply -f devops/kubernetes/02-database.yaml
+        kubectl apply -f devops/kubernetes/03-backend.yaml
+        kubectl apply -f devops/kubernetes/04-frontend.yaml
+        kubectl apply -f devops/kubernetes/05-ai-service.yaml
+        kubectl apply -f devops/kubernetes/06-ingress.yaml
+        
+    - name: Verify deployment
+      run: |
+        kubectl rollout status deployment/backend -n attendance-prod
+        kubectl rollout status deployment/frontend -n attendance-prod
+        kubectl rollout status deployment/ai-service -n attendance-prod

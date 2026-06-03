@@ -1,0 +1,35 @@
+{
+  "title": "System Overview",
+  "panels": [
+    {
+      "type": "stat",
+      "title": "Total API Requests",
+      "targets": [
+        {
+          "expr": "sum(http_requests_total)",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "CPU Usage (Backend)",
+      "targets": [
+        {
+          "expr": "rate(container_cpu_usage_seconds_total{container=\"backend\"}[5m])",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "AI Service Inference Latency",
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum(rate(http_request_duration_seconds_bucket{job=\"ai-service\"}[5m])) by (le))",
+          "refId": "A"
+        }
+      ]
+    }
+  ]
+}
